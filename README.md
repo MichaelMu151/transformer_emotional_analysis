@@ -2,6 +2,8 @@
 
 ## 近期学习了transformer的一些构造，刚好未来可能会用到情感分类的功能，所以我这次制作一个详细地代码和readme解释，以供未来使用。
 
+> **推荐阅读方式**：GitHub README 的数学公式在不同客户端、列表嵌套和复制粘贴时可能显示不一致。完整笔记另提供排版固定的 [PDF 版本](output/pdf/transformer_emotional_analysis_notes.pdf)，适合系统阅读、打印和复习；README 继续保留，方便浏览代码时快速查阅。
+
 ## 一、import板块
 
 ---
