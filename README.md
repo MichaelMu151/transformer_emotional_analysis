@@ -592,16 +592,16 @@ $$
 ```math
 \frac{\partial \mathcal{L}}{\partial \mathbf{H}}
 =\left(\frac{\partial \mathcal{L}}{\partial \mathbf{A}}\right)
-\odot \operatorname{Act}'(\mathbf{H})
+\odot \mathrm{Act}'(\mathbf{H})
 ```
 
-若采用 ReLU，当隐藏层输入 $h<0$ 时，$\operatorname{ReLU}'(h)=0$，这一次前向传播对应路径上的局部梯度为零；只有当一个单元长期被推到负区间、无法再返回时，才称为 Dying ReLU，并不是看到一次负输入就会“永久死亡”。
+若采用 ReLU，当隐藏层输入 $h<0$ 时，$\mathrm{ReLU}'(h)=0$，这一次前向传播对应路径上的局部梯度为零；只有当一个单元长期被推到负区间、无法再返回时，才称为 Dying ReLU，并不是看到一次负输入就会“永久死亡”。
 
 GELU 的精确定义与导数为：
 
 ```math
-\operatorname{GELU}(x)=x\Phi(x), \qquad
-\operatorname{GELU}'(x)=\Phi(x)+x\phi(x),
+\mathrm{GELU}(x)=x\Phi(x), \qquad
+\mathrm{GELU}'(x)=\Phi(x)+x\phi(x),
 ```
 
 其中 $\Phi$ 是标准正态分布的累积分布函数，$\phi$ 是其概率密度函数。GELU 可以理解成一个随输入连续变化的软门：较大的正值几乎原样通过，接近 0 的值被平滑缩放，较大的负值趋近于 0。需要特别注意，$\Phi(x)+x\phi(x)$ 在一小段负半轴上可以小于 0，因此“GELU 在全实数域导数都大于 0”以及“负区间导数约为 $0.1x$”都不准确。
@@ -613,12 +613,12 @@ GELU 的精确定义与导数为：
 - **Sigmoid / tanh** 把输出压到有限区间，适合概率、门控或需要有界状态的场景；但 $|x|$ 很大时导数接近 0，深层网络容易出现饱和。
 - **ReLU** 让正半轴保持线性增长，缓解正区间饱和且计算便宜；代价是负半轴完全为 0，并在 0 处有硬拐点。
 - **GELU** 保留“正值大致线性增长”的性质，同时把 0 附近改成平滑的概率式软门控。BERT、GPT 等 Transformer 系列使它广为人知。
-- **SiLU / Swish** 定义为 $\operatorname{SiLU}(x)=x\sigma(x)$，同样是平滑且非单调的自门控函数。
+- **SiLU / Swish** 定义为 $\mathrm{SiLU}(x)=x\sigma(x)$，同样是平滑且非单调的自门控函数。
 - **SwiGLU** 不是单个标量激活，而是带门控的 FFN：一条分支产生内容，另一条 SiLU 分支决定内容通过多少。它在许多现代大语言模型中很常见，但需要额外投影，参数量和中间维度必须重新配平。
 
 ```math
-\operatorname{SwiGLU}(x)
-=\bigl(\operatorname{SiLU}(xW_g+b_g)\odot(xW_v+b_v)\bigr)W_o+b_o
+\mathrm{SwiGLU}(x)
+=\bigl(\mathrm{SiLU}(xW_g+b_g)\odot(xW_v+b_v)\bigr)W_o+b_o
 ```
 
 下图把四个代表性标量函数及其导数画在同一坐标范围内。左图回答“一个数前向传播后变成什么”，右图回答“反向传播时梯度会乘上什么”。图中也能直接看出：Sigmoid 两端饱和；ReLU 的负半轴梯度为 0；GELU 和 SiLU 在 0 附近平滑，并在局部负半轴上出现小幅负导数。
@@ -642,7 +642,7 @@ GELU 的精确定义与导数为：
 
 **升维计算**（$\mathbf{W}_1$ 随机初始化）：$\mathbf{H}=\mathbf{x}\mathbf{W}_1=[1.1,-1.4,-1.7,1.0]$。
 
-**GELU 门控（近似值）**：$\mathbf{A}=\operatorname{GELU}(\mathbf{H})\approx[0.95,-0.11,-0.08,0.84]$。
+**GELU 门控（近似值）**：$\mathbf{A}=\mathrm{GELU}(\mathbf{H})\approx[0.95,-0.11,-0.08,0.84]$。
 
 **降维计算**（$\mathbf{W}_2$ 随机初始化）：$\mathbf{Y}=\mathbf{A}\mathbf{W}_2\approx[0.416,0.037]$。
 
@@ -677,13 +677,13 @@ GELU 的精确定义与导数为：
 设一个注意力或 FFN 子层为 $F$，残差流输入为 $x$。原始 Transformer 使用 **Post-LN**：先计算子层并与残差相加，再做 LayerNorm。
 
 ```math
-x_{l+1}=\operatorname{LN}\bigl(x_l+F(x_l)\bigr)
+x_{l+1}=\mathrm{LN}\bigl(x_l+F(x_l)\bigr)
 ```
 
 本项目代码使用 **Pre-LN**：先归一化，再把归一化后的结果送进子层，最后与未归一化的残差流相加。
 
 ```math
-x_{l+1}=x_l+F\bigl(\operatorname{LN}(x_l)\bigr)
+x_{l+1}=x_l+F\bigl(\mathrm{LN}(x_l)\bigr)
 ```
 
 所以二者的核心差异并不是有没有 LayerNorm，而是恒等残差路径是否必须穿过 LayerNorm：
@@ -699,18 +699,18 @@ Pre-LN:   x ──> LN ──> F ──> Add ──> output
 在本项目的一个完整编码器块中，有注意力和 FFN 两个子层，因此各自需要一个独立的归一化层：
 
 ```math
-u=x+\operatorname{Dropout}\!\left(\operatorname{Attn}(\operatorname{LN}_1(x))\right)
+u=x+\mathrm{Dropout}\!\left(\mathrm{Attn}(\mathrm{LN}_1(x))\right)
 ```
 
 ```math
-y=u+\operatorname{Dropout}\!\left(\operatorname{FFN}(\operatorname{LN}_2(u))\right)
+y=u+\mathrm{Dropout}\!\left(\mathrm{FFN}(\mathrm{LN}_2(u))\right)
 ```
 
-$\operatorname{LN}_1$ 与 $\operatorname{LN}_2$ 不能简单共享参数，因为它们面对的是不同阶段、统计性质不同的隐藏状态。
+$\mathrm{LN}_1$ 与 $\mathrm{LN}_2$ 不能简单共享参数，因为它们面对的是不同阶段、统计性质不同的隐藏状态。
 
 ### 2. 为什么最初会采用 Post-LN
 
-2017 年原始 Transformer 写成 $\operatorname{LayerNorm}(x+F(x))$ 并不是一个“当时犯下、现在才发现”的低级错误。它延续了早期残差网络中“完成一个残差更新后，再把输出整理到稳定尺度”的直觉：每个子层交给下一层的结果都已经归一化，模块边界清楚；而且原论文只有 6 层编码器和 6 层解码器，配合学习率 warm-up，Post-LN 可以成功训练并取得突破性结果。
+2017 年原始 Transformer 写成 $\mathrm{LayerNorm}(x+F(x))$ 并不是一个“当时犯下、现在才发现”的低级错误。它延续了早期残差网络中“完成一个残差更新后，再把输出整理到稳定尺度”的直觉：每个子层交给下一层的结果都已经归一化，模块边界清楚；而且原论文只有 6 层编码器和 6 层解码器，配合学习率 warm-up，Post-LN 可以成功训练并取得突破性结果。
 
 后来模型越堆越深，优化问题才变得突出。对 Post-LN 而言，跨越每一层的反向传播都要经过 LayerNorm 的雅可比矩阵；初始化和学习率不合适时，各层梯度尺度更敏感。Xiong 等人的分析指出，Post-LN 在初始化附近的输出层梯度可能很大，这也解释了为什么学习率预热对原始 Transformer 很重要。
 
@@ -719,15 +719,15 @@ $\operatorname{LN}_1$ 与 $\operatorname{LN}_2$ 不能简单共享参数，因�
 对 Pre-LN 的单个残差更新：
 
 ```math
-x_{l+1}=x_l+F(\operatorname{LN}(x_l))
+x_{l+1}=x_l+F(\mathrm{LN}(x_l))
 ```
 
 它对 $x_l$ 的导数可以概念性地写成：
 
 ```math
 \frac{\partial x_{l+1}}{\partial x_l}
-=I+\frac{\partial F}{\partial \operatorname{LN}(x_l)}
-  \frac{\partial \operatorname{LN}(x_l)}{\partial x_l}
+=I+\frac{\partial F}{\partial \mathrm{LN}(x_l)}
+  \frac{\partial \mathrm{LN}(x_l)}{\partial x_l}
 ```
 
 式子里的 $I$ 是恒等分支带来的直接梯度分量。它不需要穿过子层或 LayerNorm，因此深层网络通常更容易在训练初期保持合理的梯度尺度。这就是代码中 `residual + x` 的真正意义。
@@ -745,7 +745,7 @@ x_{l+1}=x_l+F(\operatorname{LN}(x_l))
 LayerNorm 会先减去特征均值，再除以标准差：
 
 ```math
-\operatorname{LN}(x_i)
+\mathrm{LN}(x_i)
 =\gamma_i\frac{x_i-\mu}{\sqrt{\sigma^2+\varepsilon}}+\beta_i
 ```
 
@@ -758,7 +758,7 @@ LayerNorm 会先减去特征均值，再除以标准差：
 RMSNorm 认为“重新居中”未必必需，只按均方根调整尺度：
 
 ```math
-\operatorname{RMSNorm}(x_i)
+\mathrm{RMSNorm}(x_i)
 =\gamma_i\frac{x_i}{\sqrt{\frac{1}{d}\sum_{j=1}^{d}x_j^2+\varepsilon}}
 ```
 
