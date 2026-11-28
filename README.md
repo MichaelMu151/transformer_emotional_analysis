@@ -62,9 +62,9 @@
 
 为什么学习率调度在 Transformer 中如此生死攸关？其数学本质取决于 **AdamW 的更新公式**：
 
-$$
+```math
 \theta_{t+1} = \theta_t - \eta_t \cdot \frac{m_t}{\sqrt{v_t} + \epsilon} - \eta_t \cdot \lambda \cdot \theta_t
-$$
+```
 
 为了彻底理解这个公式，我们需要把它拆解为三个物理含义明确的层次：
 
@@ -98,21 +98,21 @@ $$
   ### 第一部分：`LambdaLR` —— 万能函数器（数学定义）
 
   **数学通式：**
-  $$
+  ```math
   \eta_t = \eta_{base} \times \lambda(t)
-  $$
+  ```
   其中 $ \lambda(t) $ 是你传入的**任意自定义函数**，$ t $ 代表当前的训练步数（从 0 开始）。
 
   **在最强代码中的实际应用（预热 + 余弦退火）：**
   我代码里传进去的 $ \lambda(t) $ 实际上是一个**分段函数**，这是目前大模型（GPT/LLaMA）训练的黄金标准：
 
-  $$
+  ```math
   \lambda(t) = 
   \begin{cases} 
   \frac{t}{warmup\_steps}, & \text{if } t < warmup\_steps \quad (\text{预热阶段}) \\
   \frac{1}{2} \left(1 + \cos\left(\pi \cdot \frac{t - warmup\_steps}{total\_steps - warmup\_steps}\right)\right), & \text{if } t \ge warmup\_steps \quad (\text{衰减阶段})
   \end{cases}
-  $$
+  ```
 
   **数学深度解读：**
 
@@ -133,9 +133,9 @@ $$
   如果你直接调用这个类，它的数学公式比上面的后半段稍微复杂一点，因为它支持**重启（Restart）**：
 
   **数学通式：**
-  $$
+  ```math
   \eta_t = \eta_{min} + \frac{1}{2} \times (\eta_{base} - \eta_{min}) \times \left(1 + \cos\left(\frac{\pi \cdot T_{cur}}{T_{i}}\right)\right)
-  $$
+  ```
 
   - $ \eta_{min} $：最低学习率（默认是 0，但你可以设为 $ \eta_{base} \times 1e-5 $）。
   - $ T_{cur} $：**自上次重启以来**经过的 epoch 数。
@@ -161,9 +161,9 @@ $$
   ### 第四部分：AdamW 框架下的数学协同效应（简单recap）
 
   为什么学习率调度在 Transformer 中如此生死攸关？数学上取决于 **AdamW 的更新公式**：
-  $$
+  ```math
   \theta_{t+1} = \theta_t - \eta_t \cdot \frac{m_t}{\sqrt{v_t} + \epsilon} - \eta_t \cdot \lambda \cdot \theta_t
-  $$
+  ```
 
   注意观察：**权重衰减（Weight Decay）项 $ \eta_t \cdot \lambda \cdot \theta_t $** 直接被 $ \eta_t $ 缩放。
 
@@ -267,15 +267,15 @@ $$
 - **物理直觉**：防止模型“过度自信”。真实标签是 1，但模型没必要输出 1.0，输出 0.85 并保留 0.15 的不确定性，反而能让决策边界更宽泛。
 - **数学公式推导**：
   设硬标签为独热向量 $ y_k = 1 $（正确类），平滑后的标签为：
-  $$
+  ```math
   y'_k = (1 - \alpha) \cdot 1_{k=target} + \frac{\alpha}{K}
-  $$
+  ```
   其中 $ K $ 是类别数，$ \alpha $ 是平滑系数。
 
   对应的交叉熵损失变为：
-  $$
+  ```math
   \mathcal{L} = (1-\alpha) \cdot \mathcal{L}_{CE} + \alpha \cdot \mathcal{L}_{KL}
-  $$
+  ```
   这相当于强迫模型在正确类与均匀分布之间寻求平衡，直接约束了模型权重的 Lipschitz 常数，使得对抗样本攻击更难成功。
 
 - **工程注意**：PyTorch 的 `CrossEntropyLoss` 内置了 `label_smoothing` 参数，无需手动构造软标签。
@@ -287,9 +287,9 @@ $$
 - **数学本质**（Adam 方差修正）：
   Adam 的参数更新公式为 $ \Delta \theta = -\eta \cdot \frac{m_t}{\sqrt{v_t} + \epsilon} $。在初始阶段，$ v_t $（梯度的平方滑动平均）非常小（接近于 0），导致 $ \frac{1}{\sqrt{v_t}} $ 极大。因此，学习率必须乘以一个小于 1 的缩放因子（$ \lambda(t) $）来抵消这种放大效应。
 - **缩放因子的数学形式**：
-  $$
+  ```math
   \lambda(t) = \frac{t}{W} \quad (t < W)
-  $$
+  ```
   当 $ t = W $ 时，$ \lambda=1 $，此时模型已预热完毕，$ v_t $ 也累积了足够的统计量，可以安全使用满额学习率 $ 1e-4 $。
 - **劣质调参的报应**：如果不预热，前 100 步 Loss 会直接变成 `NaN`（浮点数溢出），因为梯度更新步长 $ \Delta \theta $ 超过了权重的稳定边界。
 
